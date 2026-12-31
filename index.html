@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Dashboard - Isaac Ignatius</title>
+<style>
+  *{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif
+  }
+  
+  body{
+    background:#f1f5f9;
+    color:#0f172a;
+    padding:20px
+  }
+  
+  .container{
+    max-width:900px;
+    margin:auto
+  }
+  
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px
+  }
+  
+  header h1{
+    font-size:24px
+  }
+  
+  .btn{
+    background:#2563eb;
+    color:white;
+    border:none;
+    padding:10px 16px;
+    border-radius:8px;
+    cursor:pointer
+  }
+  
+  .btn:disabled{
+    background:#94a3b8;
+    cursor:not-allowed
+  }
+  
+  /* Stat cards - the 4 small boxes at the top */
+  .stats{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin:20px 0
+  }
+  
+  .stat{
+    background:white;
+    padding:16px;
+    border-radius:10px
+  }
+  
+  .stat b{
+    font-size:22px;
+    color:#2563eb
+  }
+  
+  /* Job cards - the list below */
+  .card{
+    background:white;
+    padding:16px;
+    border-radius:10px;
+    margin-bottom:12px
+  }
+  
+  .tag{
+    display:inline-block;
+    padding:4px 10px;
+    border-radius:20px;
+    font-size:12px;
+    font-weight:bold
+  }
+  
+  .applied{
+    background:#dbeafe;
+    color:#1d4ed8
+  }
+  
+  .interview{
+    background:#fef3c7;
+    color:#92400e
+  }
+  
+  .saved{
+    background:#dcfce7;
+    color:#166534
+  }
+  
+  .filters{
+    margin:15px 0;
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap
+  }
+  
+  .filters button{
+    padding:8px 14px;
+    border:1px solid #cbd5e1;
+    background:white;
+    border-radius:20px;
+    cursor:pointer
+  }
+  
+  .filters button.active{
+    background:#0f172a;
+    color:white
+  }
+  
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1 id="welcome">User Dashboard</h1>
+      <p id="subtitle">Click Load Dashboard to fetch data</p>
+    </div>
+    <button class="btn" id="loadBtn" onclick="loadDashboard()">Load Dashboard</button>
+  </header>
+
+  <div id="status"></div>
+
+  <!-- Filter buttons -->
+  <div class="filters" id="filters" style="display:none">
+    <button class="active" onclick="filterJobs('All', this)">All</button>
+    <button onclick="filterJobs('Applied', this)">Applied</button>
+    <button onclick="filterJobs('Interview', this)">Interview</button>
+    <button onclick="filterJobs('Saved', this)">Saved</button>
+  </div>
+
+  <!-- Stat cards will appear here -->
+  <div class="stats" id="stats"></div>
+
+  <!-- Job cards will appear here -->
+  <div id="jobs"></div>
+
+  <p style="margin-top:20px"><a 
+    style="text-decoration: none;
+          background-color: orange;
+          padding: 12px 16px;
+          color: black;
+          font-size: 14px;
+          border-radius: 8px"
+  href=" https://landing-page-isaac.netlify.app"> Back to Landing Page</a></p>
+</div>
+
+<script>
+  // 1. FAKE API - This simulates a real server.
+  // In a real job, this would be fetch('https://api.com/profile')
+  // Here we use Promise + setTimeout to simulate network delay.
+  function fetchProfile() {
+    return new Promise((resolve) => {
+      setTimeout(() => resolve(
+        { name: "Peter", role: "Job Seeker" }), 1000);
+    });
+  }
+
+  function fetchJobs() {
+    return new Promise((resolve) => {
+      setTimeout(() => resolve([
+        { title: "Frontend Developer", company: "TechHub Lagos", location: "Lagos", salary: "₦250,000/mo", status: "Applied" },
+        { title: "Junior React Developer", company: "Kenex", location: "Remote", salary: "₦300,000/mo", status: "Interview" },
+        { title: "Web Developer Intern", company: "StartUp NG", location: "Abuja", salary: "₦150,000/mo", status: "Saved" }
+      ]), 1500);
+    });
+  }
+
+  let allJobs = []; // We store jobs here so filter can reuse them
+
+  // 2. MAIN FUNCTION - This is Task 3: Promise.all
+  // It waits for BOTH profile and jobs at the same time.
+  async function loadDashboard() {
+    const btn = document.getElementById("loadBtn");
+    const status = document.getElementById("status");
+    btn.disabled = true; // Disable button while loading - Task 4 lesson
+    btn.textContent = "Loading...";
+    status.textContent = "Loading profile and jobs...";
+
+    try {
+      // Promise.all = run both at once, wait for both to finish
+      const results = await Promise.all([fetchProfile(), fetchJobs()]);
+      const profile = results[0]; // First result = profile
+      const jobs = results[1];    // Second result = jobs
+      allJobs = jobs;
+
+      // 3. SHOW PROFILE
+      document.getElementById("welcome").textContent = "Hello, " + profile.name;
+      document.getElementById("subtitle").textContent = profile.role + " - " + jobs.length + " jobs found";
+
+      // 4. SHOW STAT CARDS
+      document.getElementById("stats").innerHTML = `
+        <div class="stat"><p>Total Jobs</p><b>${jobs.length}</b></div>
+        <div class="stat"><p>Applied</p><b>${jobs.filter(j => j.status === "Applied").length}</b></div>
+        <div class="stat"><p>Interviews</p><b>${jobs.filter(j => j.status === "Interview").length}</b></div>
+        <div class="stat"><p>Saved</p><b>${jobs.filter(j => j.status === "Saved").length}</b></div>
+      `;
+
+      document.getElementById("filters").style.display = "flex";
+      showJobs(jobs);
+      status.textContent = "";
+      btn.textContent = "Reload";
+      btn.disabled = false;
+    } catch (error) {
+      // 5. ERROR HANDLING - If anything fails, show retry
+      status.textContent = "Failed to load. Please try again.";
+      btn.disabled = false;
+      btn.textContent = "Retry";
+    }
+  }
+
+  // 6. SHOW JOBS - Loop through jobs and create a card for each
+  function showJobs(jobsToShow) {
+    const container = document.getElementById("jobs");
+    if (jobsToShow.length === 0) {
+      container.innerHTML = "<p>No jobs in this category.</p>";
+      return;
+    }
+    container.innerHTML = jobsToShow.map(job => `
+      <div class="card">
+        <h3>${job.title}</h3>
+        <p>${job.company} - ${job.location} - ${job.salary}</p>
+        <span class="tag ${job.status.toLowerCase()}">${job.status}</span>
+      </div>
+    `).join("");
+  }
+
+  // 7. FILTER - When user clicks All / Applied / Interview / Saved
+  function filterJobs(status, btnClicked) {
+    document.querySelectorAll(".filters button").forEach(b => b.classList.remove("active"));
+    btnClicked.classList.add("active");
+    if (status === "All") showJobs(allJobs);
+    else showJobs(allJobs.filter(j => j.status === status));
+  }
+</script>
+</body>
+</html>
